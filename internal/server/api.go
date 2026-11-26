@@ -137,7 +137,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		updatePR.UpdatedDependencyFiles = replaceBinaryWithHash(updatePR.UpdatedDependencyFiles)
 	}
 
-	if kind == "increment_metric" || kind == "record_ecosystem_meta" {
+	if kind == "increment_metric" || kind == "record_ecosystem_meta" || kind == "record_cooldown_meta" {
 		// These calls are noisy and changeable; skip recording them in output
 		return
 	}
@@ -236,6 +236,8 @@ func decodeWrapper(kind string, data []byte) (actual *model.UpdateWrapper, err e
 		actual.Data, err = decode[model.RecordEcosystemVersions](data)
 	case "record_ecosystem_meta":
 		actual.Data, err = decode[[]model.RecordEcosystemMeta](data)
+	case "record_cooldown_meta":
+		actual.Data, err = decode[[]model.RecordCooldownMeta](data)
 	case "record_update_job_error":
 		actual.Data, err = decode[model.RecordUpdateJobError](data)
 	case "record_update_job_unknown_error":
@@ -246,8 +248,9 @@ func decodeWrapper(kind string, data []byte) (actual *model.UpdateWrapper, err e
 		actual.Data, err = decode[model.IncrementMetric](data)
 	default:
 		// An endpoint the CLI has no model for is still reported to stdout so a
-		// new API endpoint can be exercised before the CLI knows its shape.
-		actual.Data, err = decode[map[string]any](data)
+		// new API endpoint can be exercised before the CLI knows its shape. The
+		// payload may be an object or an array, so don't constrain its shape.
+		actual.Data, err = decode[any](data)
 	}
 	return actual, err
 }

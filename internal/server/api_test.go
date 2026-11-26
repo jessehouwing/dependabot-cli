@@ -49,6 +49,57 @@ func TestAPI_ServeHTTP(t *testing.T) {
 			t.Errorf("expected the payload on stdout, got %v", recorded.Data)
 		}
 	})
+
+	t.Run("records unknown endpoints with an array payload", func(t *testing.T) {
+		var stdout bytes.Buffer
+		body := `{"data":[{"name":"value"}]}`
+		request := httptest.NewRequest("POST", "/update_jobs/1/unexpected-endpoint", bytes.NewBufferString(body))
+		response := httptest.NewRecorder()
+
+		api := NewAPI(nil, &stdout)
+		defer api.Stop()
+		api.ServeHTTP(response, request)
+
+		if len(api.Errors) != 0 {
+			t.Errorf("expected no errors, got %v", api.Errors)
+		}
+		var recorded Wrapper[[]map[string]any]
+		if err := json.Unmarshal(stdout.Bytes(), &recorded); err != nil {
+			t.Fatal(err)
+		}
+		if len(recorded.Data) != 1 || recorded.Data[0]["name"] != "value" {
+			t.Errorf("expected the payload on stdout, got %v", recorded.Data)
+		}
+	})
+
+	t.Run("accepts record_cooldown_meta without recording it as output", func(t *testing.T) {
+		var stdout bytes.Buffer
+		body := `{"data":[{"cooldown":{"ecosystem_name":"bundler","config":{"default_days":7,"semver_major_days":7,"semver_minor_days":3,"semver_patch_days":1}}}]}`
+		request := httptest.NewRequest("POST", "/update_jobs/1/record_cooldown_meta", bytes.NewBufferString(body))
+		response := httptest.NewRecorder()
+
+		api := NewAPI([]model.Output{}, &stdout)
+		defer api.Stop()
+		api.ServeHTTP(response, request)
+
+		if len(api.Errors) != 0 {
+			t.Errorf("expected no errors, got %v", api.Errors)
+		}
+		if len(api.Actual.Output) != 0 {
+			t.Errorf("expected record_cooldown_meta to be skipped from output, got %v", api.Actual.Output)
+		}
+		var recorded Wrapper[[]model.RecordCooldownMeta]
+		if err := json.Unmarshal(stdout.Bytes(), &recorded); err != nil {
+			t.Fatal(err)
+		}
+		expected := model.RecordCooldownMeta{Cooldown: model.CooldownMeta{
+			EcosystemName: "bundler",
+			Config:        model.CooldownMetaConfig{DefaultDays: 7, SemverMajorDays: 7, SemverMinorDays: 3, SemverPatchDays: 1},
+		}}
+		if len(recorded.Data) != 1 || recorded.Data[0] != expected {
+			t.Errorf("expected the cooldown meta on stdout, got %v", recorded.Data)
+		}
+	})
 }
 
 type Wrapper[T any] struct {

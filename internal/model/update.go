@@ -69,6 +69,22 @@ type RecordEcosystemMeta struct {
 	Ecosystem Ecosystem `json:"ecosystem" yaml:"ecosystem"`
 }
 
+type RecordCooldownMeta struct {
+	Cooldown CooldownMeta `json:"cooldown" yaml:"cooldown"`
+}
+
+type CooldownMeta struct {
+	EcosystemName string             `json:"ecosystem_name" yaml:"ecosystem_name"`
+	Config        CooldownMetaConfig `json:"config" yaml:"config"`
+}
+
+type CooldownMetaConfig struct {
+	DefaultDays     int `json:"default_days" yaml:"default_days"`
+	SemverMajorDays int `json:"semver_major_days" yaml:"semver_major_days"`
+	SemverMinorDays int `json:"semver_minor_days" yaml:"semver_minor_days"`
+	SemverPatchDays int `json:"semver_patch_days" yaml:"semver_patch_days"`
+}
+
 type RecordUpdateJobError struct {
 	ErrorType    string         `json:"error-type" yaml:"error-type"`
 	ErrorDetails map[string]any `json:"error-details" yaml:"error-details"`
